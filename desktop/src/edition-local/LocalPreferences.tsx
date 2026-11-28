@@ -21,12 +21,12 @@ import {
 } from "./settings-api";
 
 /**
- * Settings → Preferences in the local edition, in place of the official
- * app's account, library, updates and sign-in rows: who picks spoken cues,
- * how recordings are transcribed, and where this build comes from.
+- Settings → Preferences in the local edition, in place of the official
+- app's account, library, updates and sign-in rows: who picks spoken cues,
+- how recordings are transcribed, and where this build comes from.
  *
- * API keys are typed into password fields, sent once to Rust and never read
- * back: after a save the field shows "Saved" with a Replace button.
+- API keys are typed into password fields, sent once to Rust and never read
+- back: after a save the field shows "Saved" with a Replace button.
  */
 
 const FULL_CLIPY_URL = "https://clipy.online/download";
@@ -104,12 +104,14 @@ function formatMegabytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 }
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flash-500 focus-visible:ring-offset-1";
 const FIELD =
   "w-full rounded-xl bg-row px-3 py-2 text-[14px] text-ink-text placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-flash-500/50";
 const SMALL_BUTTON =
-  "rounded-lg bg-row px-2.5 py-1 text-[12px] font-medium text-ink-text hover:bg-row-hover disabled:opacity-50";
+  `rounded-lg bg-row px-2.5 py-1 text-[12px] font-medium text-ink-text hover:bg-row-hover disabled:opacity-50 ${FOCUS_RING}`;
 const SAVE_BUTTON =
-  "rounded-lg bg-flash-500 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-flash-600 disabled:opacity-50";
+  `rounded-lg bg-flash-500 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-flash-600 disabled:opacity-50 ${FOCUS_RING}`;
 
 /** A key field that never shows a stored key: "Saved" plus Replace and Remove. */
 function KeyField({
@@ -136,7 +138,7 @@ function KeyField({
           <Icon name="check" size={14} className="shrink-0 text-status-ok" />
           {`${label} saved`}
         </span>
-        <button type="button" className={SMALL_BUTTON} onClick={() => onReplace(true)}>
+        <button type="button" aria-label={`Replace ${label}`} className={SMALL_BUTTON} onClick={() => onReplace(true)}>
           Replace
         </button>
       </div>
@@ -156,7 +158,11 @@ function KeyField({
       />
       {hasKey && (
         <div className="flex items-center gap-3 text-[12px]">
-          <button type="button" className="font-medium text-sheet-link hover:underline" onClick={() => { onDraft(""); onReplace(false); }}>
+          <button
+            type="button"
+            className={`rounded font-medium text-sheet-link hover:underline ${FOCUS_RING}`}
+            onClick={() => { onDraft(""); onReplace(false); }}
+          >
             Keep the saved key
           </button>
           <span className="text-ink-secondary">Leave empty and save to remove it.</span>
@@ -273,7 +279,7 @@ function ModelProviderSection({ settings, onSaved }: { settings: LocalSettingsDt
               {message.text}
             </span>
           )}
-          <button type="button" className={SAVE_BUTTON} disabled={saving} onClick={() => void save()}>
+          <button type="button" aria-label="Save moment selection" className={SAVE_BUTTON} disabled={saving} onClick={() => void save()}>
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
@@ -321,7 +327,7 @@ function ModelDownload({
       <span className="min-w-0 flex-1 text-[13px] text-ink-secondary">
         {progress?.stage === "failed" && progress.error ? progress.error : `Not downloaded yet (${formatMegabytes(status.sizeBytes)}).`}
       </span>
-      <button type="button" className={SAVE_BUTTON} onClick={onDownload}>
+      <button type="button" aria-label="Download transcription model" className={SAVE_BUTTON} onClick={onDownload}>
         Download
       </button>
     </div>
@@ -469,7 +475,7 @@ function TranscriptionSection({ settings, onSaved }: { settings: LocalSettingsDt
               {message.text}
             </span>
           )}
-          <button type="button" className={SAVE_BUTTON} disabled={saving || !dirty} onClick={() => void save()}>
+          <button type="button" aria-label="Save transcription settings" className={SAVE_BUTTON} disabled={saving || !dirty} onClick={() => void save()}>
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
@@ -480,7 +486,11 @@ function TranscriptionSection({ settings, onSaved }: { settings: LocalSettingsDt
 
 function LinkRow({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-subtle px-5 py-3 text-left hover:bg-row">
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 border-b border-subtle px-5 py-3 text-left hover:bg-row ${FOCUS_RING}`}
+    >
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-ink-text">{label}</span>
         <span className="block text-[12px] text-ink-secondary">{hint}</span>
@@ -520,7 +530,9 @@ export function LocalPreferences({ version, onWhatsNew }: { version: string | nu
           <TranscriptionSection settings={settings} onSaved={setSettings} />
         </>
       ) : (
-        <p className="px-5 py-3 text-[12px] text-ink-secondary">{loadError ?? "Loading settings…"}</p>
+        <p role={loadError ? "alert" : "status"} className="px-5 py-3 text-[12px] text-ink-secondary">
+          {loadError ?? "Loading settings…"}
+        </p>
       )}
       <div className="px-5 pt-3">
         <Notice tone="info">
@@ -535,7 +547,11 @@ export function LocalPreferences({ version, onWhatsNew }: { version: string | nu
       <p className="px-5 pt-3 text-[12px] leading-snug text-ink-secondary">
         {/* The full app's name is a value, so the local edition's brand swap leaves it as Clipy. */}
         {t("local.fullApp.pitch", { fullApp: "Clipy" })}{" "}
-        <button type="button" className="font-medium text-sheet-link hover:underline" onClick={() => openUrl(FULL_CLIPY_URL)}>
+        <button
+          type="button"
+          className={`rounded font-medium text-sheet-link hover:underline ${FOCUS_RING}`}
+          onClick={() => openUrl(FULL_CLIPY_URL)}
+        >
           {t("local.fullApp.button", { fullApp: "Clipy" })}
         </button>
       </p>
